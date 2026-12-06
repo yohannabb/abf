@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
 import Countdown from '@/components/Countdown.vue'
@@ -40,17 +40,41 @@ const missing = computed(() => qty.value - selected.value.length)
 const canBuy = computed(() => open.value && selected.value.length > 0 && missing.value === 0)
 const total = computed(() => qty.value * (l.value?.ticketPrice || 0))
 
+// one place that changes the quantity (buttons AND typing)
+function setQty(n) {
+  qty.value = n
+  if (selected.value.length > n) selected.value = selected.value.slice(0, n)
+}
 function inc() {
-  if (qty.value < freeCount.value) qty.value++
+  if (qty.value < freeCount.value) setQty(qty.value + 1)
   haptic('light')
 }
 function dec() {
-  if (qty.value > 1) {
-    qty.value--
-    selected.value = selected.value.slice(0, qty.value)
-  }
+  if (qty.value > 1) setQty(qty.value - 1)
   haptic('light')
 }
+
+// the number between - and + can be typed (e.g. 50)
+const qtyText = ref('1')
+watch(qty, (v) => (qtyText.value = String(v)))
+function onQtyInput(e) {
+  const digits = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4)
+  qtyText.value = digits
+  e.target.value = digits
+  if (!digits) return // empty while typing - fixed when the box loses focus
+  let n = Number(digits)
+  if (n > freeCount.value) {
+    n = freeCount.value
+    qtyText.value = e.target.value = String(n)
+    app.showToast(t('onlyLeft', { n: fmt(n) }))
+  }
+  if (n >= 1) setQty(n)
+}
+const onQtyBlur = () => (qtyText.value = String(qty.value))
+
+// a long list of picked numbers is shown short, with a button to open it
+const showAllNums = ref(false)
+const shownNums = computed(() => (showAllNums.value ? selected.value : selected.value.slice(0, 12)))
 
 // random free numbers (the server still checks again when the order is sent)
 function quickPick() {
@@ -128,10 +152,12 @@ function finished() {
         <div class="muted font-semibold text-[15px]">{{ t('ticketPrice') }}</div>
         <div class="font-display font-bold gold" style="font-size: 30px">{{ fmt(l.ticketPrice) }} {{ t('birr') }}</div>
       </div>
-      <div class="flex items-center gap-4 rounded-full p-2" style="background: var(--surface); border: 1px solid var(--line)">
+      <div class="flex items-center gap-1.5 rounded-full p-2" style="background: var(--surface); border: 1px solid var(--line)">
         <button class="grid place-items-center w-11 h-11 rounded-full" style="background: var(--card); color: var(--text)"
                 :disabled="qty <= 1" @click="dec" aria-label="-"><Icon name="minus" :size="18" /></button>
-        <b class="font-display text-[20px] min-w-6 text-center">{{ qty }}</b>
+        <input class="qty-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4"
+               :value="qtyText" :aria-label="t('tickets')" @input="onQtyInput" @blur="onQtyBlur"
+               @focus="$event.target.select()" @keydown.enter.prevent="$event.target.blur()" />
         <button class="grid place-items-center w-11 h-11 rounded-full" style="background: var(--gold); color: #1a1203"
                 :disabled="qty >= freeCount" @click="inc" aria-label="+"><Icon name="plus" :size="18" /></button>
       </div>
@@ -139,7 +165,11 @@ function finished() {
 
     <div v-if="selected.length" class="flex items-center flex-wrap gap-2 mt-5">
       <span class="muted font-semibold text-[15px]">{{ t('selectedNumbers') }}</span>
-      <span v-for="n in selected" :key="n" class="num-chip">{{ pad4(n) }}</span>
+      <span v-for="n in shownNums" :key="n" class="num-chip">{{ pad4(n) }}</span>
+      <button v-if="selected.length > 12" class="num-chip" style="background: transparent; border: 1px solid var(--gold-line)"
+              @click="showAllNums = !showAllNums">
+        {{ showAllNums ? t('showLess') : t('moreN', { n: selected.length - 12 }) }}
+      </button>
     </div>
 
     <button class="btn w-full mt-5 glow-gold gold text-[18px]" style="padding-top: 22px; padding-bottom: 22px"
