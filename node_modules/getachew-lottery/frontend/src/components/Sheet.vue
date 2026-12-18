@@ -7,6 +7,7 @@ defineProps({
   subtitle: String,
   step: { type: Number, default: 0 }, // 0 = no progress bar
   steps: { type: Number, default: 3 },
+  compact: { type: Boolean, default: false }, // short sheet (no minimum height)
 })
 const emit = defineEmits(['close'])
 
@@ -18,7 +19,7 @@ onUnmounted(() => (document.body.style.overflow = ''))
   <Teleport to="body">
     <Transition name="slide" appear>
       <div class="overlay" @click.self="emit('close')">
-        <section class="sheet" role="dialog" aria-modal="true" :aria-label="title">
+        <section class="sheet" :style="compact ? { minHeight: 0 } : {}" role="dialog" aria-modal="true" :aria-label="title">
           <div class="sheet-head">
             <div>
               <h2 class="font-display font-bold text-[24px] m-0 leading-tight">{{ title }}</h2>

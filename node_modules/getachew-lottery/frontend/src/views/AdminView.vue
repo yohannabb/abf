@@ -301,7 +301,8 @@ const dt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: '
         <span class="text-[12px] font-bold px-2.5 py-1 rounded-full" :style="{ color: statusColor[o.status], border: '1px solid ' + statusColor[o.status] }">{{ o.status }}</span>
       </div>
       <div class="muted text-[13px] mt-1">{{ dt(o.createdAt) }} · {{ o.lottery }}</div>
-      <div class="mt-2 text-[15px]"><b>{{ o.fullName }}</b> · {{ o.phone }}</div>
+      <div class="mt-2 text-[15px]"><b>{{ o.fullName }}</b> · {{ o.phone }}
+        <span v-if="!o.phoneVerified" class="text-[11px] font-bold px-2 py-0.5 rounded-full ml-1" style="color: var(--gold); border: 1px solid var(--gold-line)">NOT VERIFIED</span></div>
       <div class="muted text-[13px]">Telegram ID {{ o.user }}<span v-if="o.bank"> · {{ o.bank }}</span><span v-if="o.senderAccount"> · from {{ o.senderAccount }}</span></div>
       <div class="flex flex-wrap gap-2 mt-2"><span v-for="n in o.numbers" :key="n" class="num-chip">{{ pad4(n) }}</span></div>
       <div class="flex items-center gap-3 mt-3">
@@ -436,7 +437,9 @@ const dt = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: '
           </span>
         </div>
       </div>
-      <div class="mt-2 text-[15px]">{{ u.phone || 'No phone yet' }}</div>
+      <div class="mt-2 text-[15px]">
+        {{ u.phone || 'No phone yet' }}<span v-if="u.phone && !u.phoneVerified" class="muted text-[12px]"> · typed by the person, not verified</span>
+      </div>
       <div class="muted text-[13px] mt-1">
         ID {{ u.id }} · {{ LANG_NAME[u.language] || 'no language' }} · joined {{ day(u.joinedAt) }}
       </div>

@@ -7,6 +7,7 @@ import { t } from '@/i18n'
 
 const app = useApp()
 onMounted(app.init)
+
 const hasTelegramData = !!window.Telegram?.WebApp?.initData
 const site = location.host
 </script>

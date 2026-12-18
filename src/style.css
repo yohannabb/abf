@@ -92,7 +92,7 @@ input { font-family: inherit; }
 .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #22c55e, #16a34a); }
 
 /* ---------- inputs ---------- */
-.label { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 8px; display: block; }
+.label { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 8px; display: block; }
 .ibox { display: flex; align-items: center; gap: 12px; background: var(--well); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px; height: 54px; color: var(--muted); }
 .ibox input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-size: 16px; }
 .ibox input::placeholder { color: var(--muted); opacity: .8; }

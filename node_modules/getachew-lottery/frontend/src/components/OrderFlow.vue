@@ -4,7 +4,7 @@ import Sheet from './Sheet.vue'
 import Icon from './Icon.vue'
 import { api, ApiError } from '@/services/api'
 import { t } from '@/i18n'
-import { fmt } from '@/services/format'
+import { fmt, normalizePhone } from '@/services/format'
 import { useApp } from '@/stores/app'
 
 const props = defineProps({
@@ -26,6 +26,11 @@ const busy = ref(false)
 const code = ref('')
 const input = ref(null)
 
+// a number shared with the bot is used (locked); without one the customer must type a number
+const verified = computed(() => !!app.me?.phone && app.me?.phoneVerified !== false)
+const typedPhone = ref(app.me?.phone && app.me?.phoneVerified === false ? app.me.phone : '') // typed before: shown by default
+const phone = computed(() => (verified.value ? app.me.phone : normalizePhone(typedPhone.value)))
+
 const total = computed(() => props.numbers.length * props.lottery.ticketPrice)
 const bank = computed(() => banks.value.find((b) => b.id === bankId.value))
 const heading = computed(
@@ -43,6 +48,7 @@ function next() {
   err.value = ''
   if (step.value === 1) {
     if (fullName.value.trim().length < 2) return (err.value = t('errName'))
+    if (!phone.value) return (err.value = t('errPhone'))
   }
   if (step.value === 2 && !file.value) return (err.value = t('errReceipt'))
   step.value++
@@ -89,10 +95,12 @@ async function submit() {
     f.append('numbers', JSON.stringify(props.numbers))
     f.append('bankId', bankId.value || '')
     f.append('senderAccount', sender.value.trim())
+    if (!verified.value) f.append('phone', phone.value)
     f.append('receipt', file.value)
     const res = await api.post('/api/orders', f)
     code.value = res.code
     step.value = 4
+    app.refreshUnread() // reload the profile: the typed number is now saved as the registered number
   } catch (e) {
     if (e instanceof ApiError && e.code === 'numbers_taken') {
       emit('conflict', e.data.taken || [])
@@ -103,6 +111,8 @@ async function submit() {
       file_too_large: 'errTooLarge',
       invalid_image: 'errImage',
       bad_name: 'errName',
+      phone_required: 'errPhone',
+      phone_not_ethiopian: 'errPhoneEt',
       receipt_required: 'errReceipt',
       lottery_closed: 'lotteryClosed',
     }
@@ -135,10 +145,17 @@ const close = () => (step.value === 4 ? emit('finished') : emit('close'))
       </div>
 
       <label class="label mt-5">{{ t('phoneNumber') }}</label>
-      <div class="ibox locked">
+      <div v-if="verified" class="ibox locked">
         <Icon name="phone" :size="20" />
         <input :value="app.me?.phone" type="text" readonly aria-readonly="true" style="color: var(--text)" />
       </div>
+      <template v-else>
+        <div class="ibox">
+          <Icon name="phone" :size="20" />
+          <input v-model="typedPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="09XXXXXXXX" />
+        </div>
+        <p class="muted text-[12px] mt-2 mb-0">{{ t('phoneRequiredHint') }}</p>
+      </template>
     </div>
 
     <!-- STEP 2 -->
@@ -201,7 +218,7 @@ const close = () => (step.value === 4 ? emit('finished') : emit('close'))
           <dt class="muted col-span-2">{{ t('ticketNumbers') }}</dt>
           <dd class="m-0 col-span-2 flex flex-wrap gap-2"><span v-for="n in numbers" :key="n" class="num-chip">#{{ n }}</span></dd>
           <dt class="muted">{{ t('fullName') }}</dt><dd class="m-0 text-right font-bold break-words">{{ fullName.trim() }}</dd>
-          <dt class="muted">{{ t('phoneNumber') }}</dt><dd class="m-0 text-right font-bold">{{ app.me?.phone }}</dd>
+          <dt class="muted">{{ t('phoneNumber') }}</dt><dd class="m-0 text-right font-bold">{{ phone }}</dd>
           <dt class="muted">{{ t('bank') }}</dt><dd class="m-0 text-right font-bold">{{ bank?.bankName || '' }}</dd>
           <dt class="muted">{{ t('sentFrom') }}</dt><dd class="m-0 text-right font-bold break-all">{{ sender.trim() }}</dd>
         </dl>
